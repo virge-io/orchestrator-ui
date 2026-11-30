@@ -4,10 +4,7 @@ import { PolicyResource } from '@orchestrator-ui/orchestrator-ui-components';
 export const ADMIN_GROUP = 'admins';
 export const MSP_GROUP = 'shopvirge-msp';
 
-// Custom resource for the app's own Search page (not a library PolicyResource).
-export const SEARCH_RESOURCE = '/orchestrator/search/';
-
-// A managed service partner works on its own shops only: no metadata, tasks, settings or search.
+// A managed service partner works on its own shops only.
 const MSP_RESOURCES: ReadonlySet<string> = new Set<string>([
     PolicyResource.NAVIGATION_SUBSCRIPTIONS,
     PolicyResource.NAVIGATION_WORKFLOWS,

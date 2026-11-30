@@ -16,6 +16,7 @@ export const getInitialOrchestratorConfig = (): OrchestratorConfig => {
         USE_WEB_SOCKETS,
         WORKFLOW_INFORMATION_LINK_URL,
         SHOW_WORKFLOW_INFORMATION_LINK,
+        SHOW_BETA_WORKFLOW_LAYOUT_TOGGLE,
         OAUTH2_ACTIVE,
         ENABLE_SUPPORT_MENU_ITEM,
         SUPPORT_MENU_ITEM_URL,
@@ -23,6 +24,7 @@ export const getInitialOrchestratorConfig = (): OrchestratorConfig => {
         AO_STACK_STATUS_URL,
         START_WORKFLOW_FILTERS,
         SHOW_WORKFLOW_USER_GUIDE,
+        EXPAND_WORKFLOW_USER_GUIDE_ON_START,
     } = getEnvironmentVariables([
         'USE_THEME_TOGGLE',
         'ENVIRONMENT_NAME',
@@ -34,6 +36,7 @@ export const getInitialOrchestratorConfig = (): OrchestratorConfig => {
         'USE_WEB_SOCKETS',
         'WORKFLOW_INFORMATION_LINK_URL',
         'SHOW_WORKFLOW_INFORMATION_LINK',
+        'SHOW_BETA_WORKFLOW_LAYOUT_TOGGLE',
         'OAUTH2_ACTIVE',
         'ENABLE_SUPPORT_MENU_ITEM',
         'SUPPORT_MENU_ITEM_URL',
@@ -41,6 +44,7 @@ export const getInitialOrchestratorConfig = (): OrchestratorConfig => {
         'AO_STACK_STATUS_URL',
         'START_WORKFLOW_FILTERS',
         'SHOW_WORKFLOW_USER_GUIDE',
+        'EXPAND_WORKFLOW_USER_GUIDE_ON_START',
     ]);
 
     const graphqlEndpointCore = `${ORCHESTRATOR_GRAPHQL_HOST}${ORCHESTRATOR_GRAPHQL_PATH}`;
@@ -68,5 +72,9 @@ export const getInitialOrchestratorConfig = (): OrchestratorConfig => {
         startWorkflowFilters,
         showWorkflowUserGuide:
             SHOW_WORKFLOW_USER_GUIDE?.toLowerCase() === 'true',
+        expandWorkflowUserGuideOnStart:
+            EXPAND_WORKFLOW_USER_GUIDE_ON_START?.toLowerCase() === 'true',
+        showBetaWorkflowLayoutToggle:
+            SHOW_BETA_WORKFLOW_LAYOUT_TOGGLE?.toLowerCase() === 'true',
     };
 };

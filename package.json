@@ -1,7 +1,7 @@
 {
   "private": true,
   "scripts": {
-    "dev": "turbo run dev --filter=wfo-ui...",
+    "dev": "npm --prefix apps/wfo-ui run dev --",
     "dev:surf": "turbo run dev --filter=wfo-ui-surf...",
     "dev:storybook": "turbo run dev --filter=storybook...",
     "dev:all": "turbo run dev",
@@ -29,7 +29,7 @@
   },
   "name": "orchestrator-core-ui",
   "workspaces": [
-    "apps/*",
+    "apps/storybook",
     "packages/*"
   ],
   "packageManager": "npm@10.9.0"

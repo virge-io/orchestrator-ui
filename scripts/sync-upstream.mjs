@@ -520,6 +520,10 @@ function main() {
       git(['switch', options.branch]);
     }
 
+    if (existsSync(path.join(repoDir, SUBMODULE_PATH, 'pnpm-lock.yaml'))) {
+      throw new Error('The Virge app now uses the published UI library. See UPGRADING.md.');
+    }
+
     const branch = currentBranch();
 
     logStep(`Fetching ${UPSTREAM_REMOTE} (tags included)`);

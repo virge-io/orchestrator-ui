@@ -1,25 +1,6 @@
-# Orchestrator ui library
+# Virge Workflow Orchestrator UI
 
-This repo contains the generally reusable parts of the orchestrator ui grouped and exposed as pages, components and elements such as icons.
-It is meant to be used together with an app that includes this library through NPM. For ease of development we have added the orchestrator example app implementation as a submodule in the folder /aps/wfo-ui.
-
-To install and run the app:
-
-```
-git clone git@github.com:workfloworchestrator/orchestrator-ui-library.git
-cd orchestrator-ui-library
-git submodule init
-git submodule update
-# Optionally: to update to the latest version of the git submodule instead of the ones currently pinned to the repo run
-git submodule update --remote
-cp apps/wfo-ui/.env.example apps/wfo-iu/.env
-# change the values in the env file to point to your orchestrator backend
-# set auth=false or follow the directions below this sections
-npm install
-npm run dev
-```
-
-This makes the orchestrator ui run on http://localhost:3000
+The deployable app lives in [apps/wfo-ui](apps/wfo-ui/README.md). See [DEPLOY.md](DEPLOY.md) for build and rollout instructions. The root npm workspace contains the older library and Storybook projects.
 
 ## Websocket
 

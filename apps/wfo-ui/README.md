@@ -1,18 +1,8 @@
-# Example Orchestrator UI
+# Virge Workflow Orchestrator UI
 
-A **minimal reference implementation** of a [Next.js](https://nextjs.org)
-front-end for the [Workflow Orchestrator](https://workfloworchestrator.org)
-framework. It wraps the published
-`@orchestrator-ui/orchestrator-ui-components` library
-([Elastic EUI](https://eui.elastic.co/) based) and adds a small set of
-example pages that demonstrate how to customize navigation, branding,
-translations, and authentication.
-
-Most teams adopt this repo by **making a copy of it** and tailoring it
-to their own network/service domain, then pointing it at a Workflow
-Orchestrator backend (REST + GraphQL + optional WebSocket).
-
----
+This Next.js app runs the Virge WFO frontend. It uses the published WFO
+component library for the standard screens and adds Virge's Cognito session
+and group policy in `components/WfoGroupAuth` and `policy`.
 
 ## Table of contents
 
@@ -31,7 +21,7 @@ Orchestrator backend (REST + GraphQL + optional WebSocket).
     - [Branding (logo)](#branding-logo)
     - [Translations](#translations)
     - [Adding pages](#adding-pages)
-- [npm scripts](#npm-scripts)
+- [Scripts](#scripts)
 - [Building & deploying](#building--deploying)
 - [Local Keycloak for OAuth testing](#local-keycloak-for-oauth-testing)
 - [Updating the component library](#updating-the-component-library)
@@ -59,12 +49,10 @@ flowchart LR
     UI["example-orchestrator-ui<br/>Next.js 15 · pages router"]
     Backend["Workflow Orchestrator<br/>(REST + GraphQL + WebSocket)"]
     OIDC["OIDC Provider<br/>(e.g. Keycloak)"]
-    Agent["Agent<br/>(AG-UI HTTP)"]
 
     Browser <--> UI
     UI -->|REST + GraphQL + WS| Backend
     UI -->|/api/auth/* · NextAuth| OIDC
-    UI -->|/api/copilotkit · CopilotKit runtime| Agent
 ```
 
 The application is intentionally thin: nearly all screens come from
@@ -75,8 +63,10 @@ components into a Next.js app and provides the integration glue
 
 ## Prerequisites
 
-- **Node.js 18+** (the Docker image uses `node:18-alpine`)
-- **npm** (the lockfile is `package-lock.json`)
+- **Node.js 24**
+- **pnpm** (the lockfile is `pnpm-lock.yaml`). The version is pinned in the
+  `packageManager` field of `package.json`; run `corepack enable` to use it
+  automatically.
 - A running Workflow Orchestrator backend. The simplest option is the
   [`example-orchestrator`](https://github.com/workfloworchestrator/example-orchestrator)
   reference backend (Docker Compose).
@@ -84,17 +74,17 @@ components into a Next.js app and provides the integration glue
 ## Quick start
 
 ```sh
-git clone git@github.com:workfloworchestrator/example-orchestrator-ui.git
-cd example-orchestrator-ui
+git clone https://github.com/virge-io/orchestrator-ui.git
+cd orchestrator-ui/apps/wfo-ui
 
-npm install
+pnpm install --frozen-lockfile
 cp .env.example .env
 # edit .env — at minimum, for local dev you typically want:
 #   OAUTH2_ACTIVE=false
 #   ORCHESTRATOR_API_HOST=http://localhost:8080
 #   ORCHESTRATOR_GRAPHQL_HOST=http://localhost:8080
 
-npm run dev    # http://localhost:3000
+pnpm dev       # http://localhost:3000
 ```
 
 In a separate terminal, start a backend to talk to:
@@ -153,32 +143,19 @@ state checks are enabled, and access tokens are refreshed automatically.
 
 ### UI feature toggles
 
-| Variable                         | Description                                                                                                               |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------ | ----------- |
-| `ENVIRONMENT_NAME`               | Label shown in the top bar (e.g. `DEVELOPMENT`, `STAGING`, `PRODUCTION`).                                                 |
-| `USE_THEME_TOGGLE`               | `true` to show the light/dark theme switcher.                                                                             |
-| `SHOW_WORKFLOW_INFORMATION_LINK` | `true` to show a "more info" link on workflow pages.                                                                      |
-| `WORKFLOW_INFORMATION_LINK_URL`  | Target URL of that link.                                                                                                  |
-| `ENABLE_SUPPORT_MENU_ITEM`       | `true` to add a "Support" menu item.                                                                                      |
-| `SUPPORT_MENU_ITEM_URL`          | Target URL for the support menu item.                                                                                     |
-| `ENABLE_AO_STACK_STATUS`         | `true` to show the AO-stack status indicator.                                                                             |
-| `AO_STACK_STATUS_URL`            | Endpoint that the stack-status widget polls.                                                                              |
-| `START_WORKFLOW_FILTERS`         | Pipe-separated list of workflow categories to expose on the start page. Underscores are converted to spaces, e.g. `Create | Modify | Terminate`. |
-
-### Agent (CopilotKit)
-
-The `/agent` page is a [CopilotKit](https://copilotkit.ai/) chat UI bound
-to a single agent named `query_agent`. The runtime route at
-`pages/api/copilotkit.ts` proxies to an upstream AG-UI HTTP agent,
-forwarding the user's OIDC access token as a `Bearer` header.
-
-| Variable    | Description                                                                         |
-| ----------- | ----------------------------------------------------------------------------------- |
-| `AGENT_URL` | Upstream agent endpoint. Defaults to `http://localhost:8080/api/agent/` if not set. |
-
-If you don't need the agent, simply remove the menu entry from
-`pages/_app.tsx` and delete `pages/agent.tsx` +
-`pages/api/copilotkit.ts`.
+| Variable                              | Description                                                                                                                                        |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ENVIRONMENT_NAME`                    | Label shown in the top bar (e.g. `DEVELOPMENT`, `STAGING`, `PRODUCTION`).                                                                          |
+| `USE_THEME_TOGGLE`                    | `true` to show the light/dark theme switcher.                                                                                                      |
+| `SHOW_WORKFLOW_INFORMATION_LINK`      | `true` to show a "more info" link on workflow pages.                                                                                               |
+| `WORKFLOW_INFORMATION_LINK_URL`       | Target URL of that link.                                                                                                                           |
+| `ENABLE_SUPPORT_MENU_ITEM`            | `true` to add a "Support" menu item.                                                                                                               |
+| `SUPPORT_MENU_ITEM_URL`               | Target URL for the support menu item.                                                                                                              |
+| `ENABLE_AO_STACK_STATUS`              | `true` to show the AO-stack status indicator.                                                                                                      |
+| `AO_STACK_STATUS_URL`                 | Endpoint that the stack-status widget polls.                                                                                                       |
+| `START_WORKFLOW_FILTERS`              | Pipe-separated list of workflow categories to expose on the start page. Underscores are converted to spaces, e.g. `Create \| Modify \| Terminate`. |
+| `SHOW_WORKFLOW_USER_GUIDE`            | `true` to render a collapsible workflow user-guide (collapsed by default see `EXPAND_WORKFLOW_USER_GUIDE_ON_START`)                                |
+| `EXPAND_WORKFLOW_USER_GUIDE_ON_START` | `true` to have the workflow user-guide expanded by default (see `SHOW_WORKFLOW_USER_GUIDE`)                                                        |
 
 ## Project layout
 
@@ -189,7 +166,6 @@ If you don't need the agent, simply remove the menu entry from
 ├── pages/                     # Next.js routes (pages router)
 │   ├── _app.tsx               # providers, menu, auth wiring
 │   ├── index.tsx              # WfoStartPage
-│   ├── agent.tsx              # CopilotKit chat page
 │   ├── search.tsx
 │   ├── settings.tsx
 │   ├── subscriptions/         # list + detail
@@ -197,8 +173,7 @@ If you don't need the agent, simply remove the menu entry from
 │   ├── tasks/                 # list, detail, "new"
 │   ├── metadata/              # products, product blocks, resource types, tasks, …
 │   └── api/
-│       ├── auth/[...nextauth].ts   # NextAuth + OIDC provider
-│       └── copilotkit.ts           # CopilotKit runtime → AG-UI agent
+│       └── auth/[...nextauth].ts   # NextAuth + OIDC provider
 ├── translations/              # en-GB / nl-NL message catalogs + provider
 ├── font/                      # Inter web font
 ├── public/                    # static assets (favicon, etc.)
@@ -213,10 +188,10 @@ Most pages are one-liners that delegate to a component from
 
 ```tsx
 // pages/search.tsx
-import { WfoSearch } from '@orchestrator-ui/orchestrator-ui-components';
+import { WfoStartPage } from '@orchestrator-ui/orchestrator-ui-components';
 
-export default function SearchPage() {
-    return <WfoSearch />;
+export default function StartPage() {
+    return <WfoStartPage />;
 }
 ```
 
@@ -226,13 +201,12 @@ This makes it easy to override individual screens by editing one file.
 
 ### Navigation & menu items
 
-The side navigation is configured in `pages/_app.tsx` via the
-`overrideMenuItems` prop on `<WfoPageTemplate>`. The reference
-implementation adds three extra entries — `Example form`, `Search`, and
-`Agent` — by appending to the default menu items:
+The side navigation can be customized in `pages/_app.tsx` via the
+`overrideMenuItems` prop on `<WfoPageTemplate>`. Define a function to append
+an entry to the default menu items and pass it to that prop.
 
 ```tsx
-const addMenuItems = (defaultMenuItems) => [...defaultMenuItems, { name: 'Example form', id: '10', href: '/example-form' /* … */ }, { name: 'Search', id: '20', href: '/search' /* … */ }, { name: 'Agent', id: '30', href: '/agent' /* … */ }];
+const addMenuItems = (defaultMenuItems) => [...defaultMenuItems, { name: 'My page', id: '20', href: '/my-page' /* … */ }];
 ```
 
 Add, remove, or reorder entries here to shape your own navigation.
@@ -265,31 +239,30 @@ To add a new locale:
 ### Adding pages
 
 Because this is the Next.js **pages router**, you add a new route simply
-by creating a file under `pages/`. To make it appear in the nav, add an
-entry to `addMenuItems` in `pages/_app.tsx`.
+by creating a file under `pages/`. Use the menu override to add a navigation
+entry. For an admin-only page, apply the policy to the entry and page, and
+enforce the same access rule in the backend endpoint.
 
-## npm scripts
+## Scripts
 
-| Command                | Purpose                                     |
-| ---------------------- | ------------------------------------------- |
-| `npm run dev`          | Start the Next.js dev server on port 3000.  |
-| `npm run build`        | Production build (emits standalone output). |
-| `npm start`            | Serve the production build.                 |
-| `npm run tsc`          | Type-check the project without emitting.    |
-| `npm run lint`         | Run ESLint.                                 |
-| `npm run prettier`     | Check formatting.                           |
-| `npm run prettier-fix` | Apply Prettier formatting.                  |
-| `npm test`             | Run Jest (passes with no tests).            |
-
-A Husky `postinstall` hook is registered for pre-commit checks.
+| Command             | Purpose                                     |
+| ------------------- | ------------------------------------------- |
+| `pnpm dev`          | Start the Next.js dev server on port 3000.  |
+| `pnpm build`        | Production build (emits standalone output). |
+| `pnpm start`        | Serve the production build.                 |
+| `pnpm tsc`          | Type-check the project without emitting.    |
+| `pnpm lint`         | Run ESLint.                                 |
+| `pnpm prettier`     | Check formatting.                           |
+| `pnpm prettier-fix` | Apply Prettier formatting.                  |
+| `pnpm test`         | Run the Cognito group policy tests.         |
 
 ## Building & deploying
 
 The included `Dockerfile` produces a small two-stage image:
 
 ```sh
-docker build -t example-orchestrator-ui .
-docker run --rm -p 3000:3000 --env-file .env example-orchestrator-ui
+docker build -t virge-wfo-ui .
+docker run --rm -p 3000:3000 --env-file .env virge-wfo-ui
 ```
 
 Internally it runs `next build` with `output: 'standalone'` (see
@@ -321,20 +294,14 @@ Then create a realm + client in the Keycloak admin UI and point the
 
 ## Updating the component library
 
-`@orchestrator-ui/orchestrator-ui-components` is declared with version
-`*` so the Turborepo monorepo build always resolves the freshest version.
-When using this repo **standalone**, you have to refresh the lockfile
-manually:
+If there is a new version of `@orchestrator-ui/orchestrator-ui-components` updating to the latest version adds the
+new features and fixes automatically in most cases.
 
 ```sh
-npm update @orchestrator-ui/orchestrator-ui-components
-npm update @orchestrator-ui/eslint-config-custom
-npm update @orchestrator-ui/jest-config
-npm update @orchestrator-ui/tsconfig
+pnpm add -E @orchestrator-ui/orchestrator-ui-components@<version>
 ```
 
-See [`update-instructions.md`](./update-instructions.md) for the full
-note.
+See [UPGRADING.md](../../UPGRADING.md) for the full procedure.
 
 ## Breaking changes
 
@@ -347,10 +314,10 @@ it before you upgrade.
 Pull requests are welcome. Before sending one:
 
 ```sh
-npm run lint
-npm run tsc
-npm run prettier
-npm test
+pnpm lint
+pnpm tsc
+pnpm prettier
+pnpm test
 ```
 
 The Husky `pre-commit` hook will run formatting/linting on staged files
