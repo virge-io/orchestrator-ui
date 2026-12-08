@@ -20,13 +20,20 @@ import {
     useShowToastMessage,
 } from '@orchestrator-ui/orchestrator-ui-components';
 
+import { useRouterLink } from '../ShopVirgeShopOverview/useRouterLink';
 import { ShopVirgeInsyncIcon } from './ShopVirgeInsyncIcon';
 import { ShopVirgeShopActions } from './ShopVirgeShopActions';
 import { ShopVirgeShopFilters } from './ShopVirgeShopFilters';
-import { domainSortKey, shopNameSortKey, statusSortKey } from './shopSortKeys';
+import { displayDomain } from './filterShops';
 import {
+    customerSortKey,
+    domainSortKey,
+    shopNameSortKey,
+    statusSortKey,
+} from './shopSortKeys';
+import {
+    PartnerSelection,
     ShopFilters,
-    ShopVirgeCustomer,
     ShopVirgeMsp,
     ShopVirgeShop,
 } from './types';
@@ -34,9 +41,11 @@ import {
 type ShopVirgeShopsTableProps = {
     shops: ShopVirgeShop[];
     msps: ShopVirgeMsp[];
-    customers: ShopVirgeCustomer[];
-    selectedCustomer: ShopVirgeCustomer | null;
-    selectedMsp: ShopVirgeMsp | null;
+    selection: PartnerSelection;
+    /** The partner the shops are listed for: the selected one, or the partner itself for a partner login. */
+    partner: ShopVirgeMsp | null;
+    title: string;
+    admin: boolean;
     filters: ShopFilters;
     onFiltersChange: (filters: ShopFilters) => void;
 };
@@ -44,73 +53,64 @@ type ShopVirgeShopsTableProps = {
 export const ShopVirgeShopsTable: FC<ShopVirgeShopsTableProps> = ({
     shops,
     msps,
-    customers,
-    selectedCustomer,
-    selectedMsp,
+    selection,
+    partner,
+    title,
+    admin,
     filters,
     onFiltersChange,
 }) => {
     const { showToastMessage } = useShowToastMessage();
+    const routerLink = useRouterLink();
 
-    // Stub: the backend workflow is create_shop (formatics/workflows/shop/create_shop.py).
-    const newShopTarget = selectedCustomer ?? selectedMsp;
+    // Not wired yet: the backend workflow is create_shop (formatics/workflows/shop/create_shop.py).
     const onNewShop = () =>
         showToastMessage(
             ToastTypes.SUCCESS,
-            `create_shop${newShopTarget ? ` for ${newShopTarget.companyName}` : ''} is not wired yet (stub data).`,
+            `create_shop${partner ? ` for ${partner.companyName}` : ''} is not wired yet.`,
             'New shop',
         );
 
-    const companyName = (customerBlockId: string) =>
-        customers.find((c) => c.customerBlockId === customerBlockId)
-            ?.companyName ?? '-';
-
-    // "-" for a direct customer, which falls under no partner.
-    const mspName = (customerBlockId: string) => {
-        const mspId = customers.find(
-            (c) => c.customerBlockId === customerBlockId,
-        )?.mspId;
-        return msps.find((m) => m.mspId === mspId)?.companyName ?? '-';
-    };
+    // "-" for a direct shop, which falls under no partner.
+    const partnerName = ({ mspId }: ShopVirgeShop) =>
+        msps.find((m) => m.mspId === mspId)?.companyName ?? '-';
 
     const columns: EuiBasicTableColumn<ShopVirgeShop>[] = [
         {
             name: 'Shop',
             sortable: shopNameSortKey,
-            render: ({ shop }: ShopVirgeShop) => (
+            render: ({ shop, subscriptionId }: ShopVirgeShop) => (
                 <div>
-                    <strong>{shop.shopName}</strong>
+                    <EuiLink
+                        {...routerLink(`/shopvirge/${subscriptionId}`)}
+                        data-testid={`shopvirge-shop-link-${shop.shopId}`}
+                    >
+                        <strong>{shop.shopName}</strong>
+                    </EuiLink>
                     <EuiText size="xs" color="subdued">
                         {shop.shopDescription}
                     </EuiText>
                 </div>
             ),
         },
-        // The customer is implied once a customer is selected.
-        ...(selectedCustomer
-            ? []
-            : [
-                  {
-                      name: 'Customer',
-                      sortable: ({ customerBlockId }: ShopVirgeShop) =>
-                          companyName(customerBlockId).toLowerCase(),
-                      render: ({ customerBlockId }: ShopVirgeShop) =>
-                          companyName(customerBlockId),
-                  },
-              ]),
-        // The partner is only informative when shops of several partners are listed; a partner
-        // itself gets no partners passed in, so there is nothing to show.
-        ...(selectedCustomer || selectedMsp || msps.length === 0
-            ? []
-            : [
+        {
+            // The company of the shop's own Customer block: there is no customer registry.
+            name: 'Customer',
+            sortable: customerSortKey,
+            render: ({ shop }: ShopVirgeShop) =>
+                shop.customer.companyName || '-',
+        },
+        // The partner is only informative when shops of several partners are listed.
+        ...(admin && selection.type === 'all'
+            ? [
                   {
                       name: 'Partner',
-                      sortable: ({ customerBlockId }: ShopVirgeShop) =>
-                          mspName(customerBlockId).toLowerCase(),
-                      render: ({ customerBlockId }: ShopVirgeShop) =>
-                          mspName(customerBlockId),
+                      sortable: (shop: ShopVirgeShop) =>
+                          partnerName(shop).toLowerCase(),
+                      render: partnerName,
                   },
-              ]),
+              ]
+            : []),
         {
             name: 'Mode',
             sortable: ({ shop }: ShopVirgeShop) => shop.shopMode,
@@ -155,31 +155,35 @@ export const ShopVirgeShopsTable: FC<ShopVirgeShopsTableProps> = ({
             name: 'Domain',
             width: '22%',
             sortable: domainSortKey,
-            render: ({ shop }: ShopVirgeShop) => (
-                <EuiLink
-                    href={shop.vercel.externalUrl}
-                    target="_blank"
-                    external
-                    title={shop.vercel.externalUrl}
-                    css={{
-                        display: 'inline-block',
-                        maxWidth: '100%',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                        verticalAlign: 'bottom',
-                    }}
-                >
-                    {shop.vercel.externalUrl.replace('https://', '')}
-                </EuiLink>
-            ),
+            render: ({ shop }: ShopVirgeShop) =>
+                // A shop that is not set up yet has no domain.
+                shop.vercel.externalUrl ? (
+                    <EuiLink
+                        href={shop.vercel.externalUrl}
+                        target="_blank"
+                        external
+                        title={shop.vercel.externalUrl}
+                        css={{
+                            display: 'inline-block',
+                            maxWidth: '100%',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            verticalAlign: 'bottom',
+                        }}
+                    >
+                        {displayDomain(shop.vercel.externalUrl)}
+                    </EuiLink>
+                ) : (
+                    '-'
+                ),
         },
         {
             name: 'Actions',
             align: 'right',
             width: '80px',
             render: (shop: ShopVirgeShop) => (
-                <ShopVirgeShopActions shop={shop} />
+                <ShopVirgeShopActions shop={shop} admin={admin} />
             ),
         },
     ];
@@ -194,11 +198,7 @@ export const ShopVirgeShopsTable: FC<ShopVirgeShopsTableProps> = ({
             >
                 <EuiFlexItem>
                     <EuiTitle size="s">
-                        <h2 data-testid="shopvirge-shops-title">
-                            {newShopTarget
-                                ? `${newShopTarget.companyName} shops`
-                                : 'All shops'}
-                        </h2>
+                        <h2 data-testid="shopvirge-shops-title">{title}</h2>
                     </EuiTitle>
                 </EuiFlexItem>
                 <EuiFlexItem grow={false}>
@@ -226,10 +226,10 @@ export const ShopVirgeShopsTable: FC<ShopVirgeShopsTableProps> = ({
                 sorting
                 rowHeader="shopName"
                 noItemsMessage={
-                    selectedCustomer
-                        ? 'No shops match for this customer.'
-                        : selectedMsp
-                          ? 'No shops match for this partner.'
+                    selection.type === 'msp'
+                        ? 'No shops match for this partner.'
+                        : selection.type === 'direct'
+                          ? 'No direct shops match.'
                           : 'No shops match the filters.'
                 }
             />

@@ -89,8 +89,8 @@ export const ShopVirgeShopFilters: FC<ShopVirgeShopFiltersProps> = ({
             <EuiFieldSearch
                 fullWidth
                 incremental
-                placeholder="Search name, description or domain"
-                aria-label="Search shops by name, description or domain"
+                placeholder="Search shop, domain, company or contact"
+                aria-label="Search shops by name, description, domain, company or contact"
                 data-testid="shopvirge-shop-search"
                 value={filters.query ?? ''}
                 onChange={(event) =>

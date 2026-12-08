@@ -1,12 +1,17 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { domainSortKey, shopNameSortKey, statusSortKey } from './shopSortKeys';
-import { STUB_SHOPS } from './stubData';
+import { FIXTURE_SHOPS } from './dashboardFixtures';
+import {
+    customerSortKey,
+    domainSortKey,
+    shopNameSortKey,
+    statusSortKey,
+} from './shopSortKeys';
 
 const sortedBy = <T extends string | number>(
-    key: (s: (typeof STUB_SHOPS)[0]) => T,
+    key: (s: (typeof FIXTURE_SHOPS)[0]) => T,
 ) =>
-    [...STUB_SHOPS].sort((a, b) =>
+    [...FIXTURE_SHOPS].sort((a, b) =>
         key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0,
     );
 
@@ -20,12 +25,24 @@ describe('shop sort keys', () => {
         );
     });
 
-    it('sorts on the displayed domain, without the scheme', () => {
-        const first = sortedBy(domainSortKey)[0];
-        expect(first.shop.vercel.externalUrl).toBe(
-            'https://amadeo-interieur.example',
+    it('sorts on the company of the shop customer, ignoring case', () => {
+        const companies = sortedBy(customerSortKey).map(
+            (s) => s.shop.customer.companyName,
         );
-        expect(domainSortKey(first).startsWith('http')).toBe(false);
+        // A shop without customer details (still initial) sorts first.
+        expect(companies[0]).toBe('');
+        expect(companies.indexOf('Bakkerij De Korst')).toBeLessThan(
+            companies.indexOf('Kaashandel Van Dam'),
+        );
+    });
+
+    it('sorts on the displayed domain, without the scheme; no domain first', () => {
+        const sorted = sortedBy(domainSortKey);
+        expect(sorted[0].shop.vercel.externalUrl).toBe('');
+        expect(sorted[1].shop.vercel.externalUrl).toBe(
+            'https://bakery-old.example',
+        );
+        expect(domainSortKey(sorted[1]).startsWith('http')).toBe(false);
     });
 
     it('sorts on lifecycle: initial, provisioning, active, terminated', () => {
