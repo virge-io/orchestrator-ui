@@ -1,3 +1,4 @@
+import { displayDomain } from './filterShops';
 import { ShopLifecycle, ShopVirgeShop } from './types';
 
 // Sort keys for the shops table columns. EuiInMemoryTable sorts on whatever primitive these return.
@@ -12,9 +13,13 @@ const LIFECYCLE_ORDER: Record<ShopLifecycle, number> = {
 export const shopNameSortKey = ({ shop }: ShopVirgeShop): string =>
     shop.shopName.toLowerCase();
 
+/** The company of the shop's Customer block. */
+export const customerSortKey = ({ shop }: ShopVirgeShop): string =>
+    shop.customer.companyName.toLowerCase();
+
 /** The domain without the scheme, as it is displayed. */
 export const domainSortKey = ({ shop }: ShopVirgeShop): string =>
-    shop.vercel.externalUrl.replace(/^https?:\/\//, '').toLowerCase();
+    displayDomain(shop.vercel.externalUrl).toLowerCase();
 
 /** Lifecycle first; within one status the out-of-sync shops come first. */
 export const statusSortKey = ({ status, insync }: ShopVirgeShop): number =>

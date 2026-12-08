@@ -1,6 +1,6 @@
-// Mirrors of the wfo-backend-formatics models (formatics/products/product_blocks and
-// product_types/shop.py), in camelCase. Enum values match the backend values so the stub
-// data can be swapped for GraphQL results without touching the components.
+// The app-side shape of the ShopVirge dashboard data. It is built from the WFO GraphQL
+// `subscriptions` query by `toDashboardData` (shopVirgeApi.ts); the backend models are in
+// wfo-backend-formatics (formatics/products/product_blocks and product_types/shop.py).
 
 export type ShopType = 'One language' | 'Multilingual';
 export type ShopMode = 'trial' | 'production';
@@ -24,15 +24,19 @@ export const SHOP_LIFECYCLES: ShopLifecycle[] = [
     'terminated',
 ];
 
-/** The backend "Customer" product block. */
-export type ShopVirgeCustomer = {
-    customerBlockId: string;
-    /**
-     * The managed service partner this customer falls under; none means a direct customer.
-     * Stub simplification: in the backend the link lives on the shop (its `customer_id` is the
-     * MSP subscription id), not on the Customer block.
-     */
-    mspId?: string;
+/** The backend "Managed Service Partner" product (products/product_blocks/managed_service_partner.py). */
+export type ShopVirgeMsp = {
+    /** The MSP subscription id; it is the tenant key (`customer_id`) of the shops linked to it. */
+    mspId: string;
+    companyName: string;
+    mspMode: ShopMode;
+};
+
+/**
+ * The Customer block of a shop. There is no customer registry: every shop owns its own copy, so
+ * the same company can appear on several shops (deduplication is parked, shop-poc#397).
+ */
+export type ShopVirgeShopCustomer = {
     companyName: string;
     billingContactName: string;
     billingContactEmail: string;
@@ -40,25 +44,7 @@ export type ShopVirgeCustomer = {
     vatNumber?: string;
 };
 
-/** The backend "Managed Service Partner" product (products/product_blocks/managed_service_partner.py). */
-export type ShopVirgeMsp = {
-    /** The MSP subscription id; it is the tenant key (`customer_id`) of the shops linked to it. */
-    mspId: string;
-    /** The Cognito `sub` of the partner's login; the backend maps a partner login to its MSP by it (security/tenant.py). */
-    cognitoSub?: string;
-    companyName: string;
-    billingContactName: string;
-    billingContactEmail: string;
-    mspMode: ShopMode;
-};
-
-/** What is selected in the customer tree; it decides which shops the table shows. */
-export type TreeSelection =
-    | { type: 'all' }
-    | { type: 'msp'; mspId: string }
-    | { type: 'customer'; customerBlockId: string };
-
-/** The backend "Vercel" product block. */
+/** The backend "Vercel" product block. Empty strings mean the value is not set (yet). */
 export type ShopVirgeVercel = {
     externalUrl: string;
     internalUrl?: string;
@@ -69,38 +55,56 @@ export type ShopVirgeVercel = {
 /** A Shop subscription ("Shop one language" / "Shop multilingual") with its Shop block. */
 export type ShopVirgeShop = {
     subscriptionId: string;
-    productName: 'Shop one language' | 'Shop multilingual';
+    productName: string;
     shopType: ShopType;
     status: ShopLifecycle;
     /** The WFO subscription `insync` flag. */
     insync: boolean;
-    customerBlockId: string;
+    /** The subscription `customer_id`: the MSP subscription id, or "Formatics" for a direct shop. */
+    customerId: string;
+    /** The partner the shop belongs to: the MSP whose subscription id is `customerId`, else null (direct). */
+    mspId: string | null;
     shop: {
         shopName: string;
         shopDescription: string;
         shopId: string;
         shopMode: ShopMode;
-        mainLanguage: Language;
+        mainLanguage?: Language;
         alt1Language?: Language;
         alt2Language?: Language;
+        customer: ShopVirgeShopCustomer;
         vercel: ShopVirgeVercel;
     };
 };
 
+/** What the dashboard shows: the partners and shops the backend returned for this login. */
+export type DashboardData = {
+    msps: ShopVirgeMsp[];
+    shops: ShopVirgeShop[];
+    /** True when the backend has more shops than were fetched; the list is then incomplete. */
+    truncated: boolean;
+};
+
+/** What is selected in the partner panel; it decides which shops the table shows. */
+export type PartnerSelection =
+    | { type: 'all' }
+    | { type: 'msp'; mspId: string }
+    /** Shops of Formatics' own customers: linked to no partner. */
+    | { type: 'direct' };
+
+export const ALL_SHOPS: PartnerSelection = { type: 'all' };
+
+/** The filters above the shops table (the partner selection is separate). */
 export type ShopFilters = {
-    customerBlockId?: string | null;
-    /** Restrict to the shops of these customers (e.g. all customers of an MSP). None means no restriction; [] matches no shop. */
-    customerBlockIds?: string[];
     statuses: ShopLifecycle[];
     shopTypes: ShopType[];
     shopModes: ShopMode[];
     syncStates?: SyncState[];
-    /** Free text on shop name, description and domain. */
+    /** Free text on shop name, description, domain, company and billing contact. */
     query?: string;
 };
 
 export const EMPTY_FILTERS: ShopFilters = {
-    customerBlockId: null,
     statuses: [],
     shopTypes: [],
     shopModes: [],

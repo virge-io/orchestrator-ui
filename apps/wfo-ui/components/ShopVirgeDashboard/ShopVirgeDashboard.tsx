@@ -3,142 +3,112 @@ import React, { FC, useMemo, useState } from 'react';
 import { StringParam, useQueryParam } from 'use-query-params';
 
 import {
+    EuiButton,
     EuiCallOut,
     EuiEmptyPrompt,
     EuiFlexGroup,
     EuiFlexItem,
-    EuiSelect,
+    EuiLoadingSpinner,
 } from '@elastic/eui';
 import { WfoContentHeader } from '@orchestrator-ui/orchestrator-ui-components';
 
-import { ShopVirgeCustomerList } from './ShopVirgeCustomerList';
+import { ShopVirgePartnerList } from './ShopVirgePartnerList';
 import { ShopVirgeShopsTable } from './ShopVirgeShopsTable';
-import { customerIdsOfMsp } from './customerTree';
 import { filterShops } from './filterShops';
-import { STUB_CUSTOMERS, STUB_MSPS, STUB_SHOPS } from './stubData';
-import { EMPTY_FILTERS, ShopFilters, TreeSelection } from './types';
+import { useGetShopVirgeDashboardQuery } from './shopVirgeApi';
+import {
+    ALL_SHOPS,
+    EMPTY_FILTERS,
+    PartnerSelection,
+    ShopFilters,
+    ShopVirgeMsp,
+    ShopVirgeShop,
+} from './types';
 import { useShopVirgeViewer } from './useShopVirgeViewer';
-import { Viewer, scopeForViewer } from './viewer';
 
-const STUB_DATA = {
-    msps: STUB_MSPS,
-    customers: STUB_CUSTOMERS,
-    shops: STUB_SHOPS,
-};
+const NO_MSPS: ShopVirgeMsp[] = [];
+const NO_SHOPS: ShopVirgeShop[] = [];
 
 export const ShopVirgeDashboard: FC = () => {
-    // The selection lives in the URL: ?customer=<id> or ?msp=<id> (a customer wins).
-    const [customerParam, setCustomerParam] = useQueryParam(
-        'customer',
-        StringParam,
-    );
+    const { data, isLoading, error, refetch } = useGetShopVirgeDashboardQuery();
+    const msps = data?.msps ?? NO_MSPS;
+    const shops = data?.shops ?? NO_SHOPS;
+
+    const viewer = useShopVirgeViewer(msps);
+    const admin = viewer.kind === 'admin';
+
+    // The selection lives in the URL: ?msp=<id> or ?view=direct. Only an admin has a partner panel.
     const [mspParam, setMspParam] = useQueryParam('msp', StringParam);
-    // STUB ONLY: lets an admin see the dashboard as a partner (?previewAs=<mspId>) without a
-    // partner login. Remove together with the stub data; the backend scopes the real data.
-    const [previewAsParam, setPreviewAsParam] = useQueryParam(
-        'previewAs',
-        StringParam,
-    );
+    const [viewParam, setViewParam] = useQueryParam('view', StringParam);
     const [filters, setFilters] = useState<ShopFilters>(EMPTY_FILTERS);
 
-    const loginViewer = useShopVirgeViewer(STUB_MSPS);
-    const previewMsp =
-        loginViewer.kind === 'admin'
-            ? (STUB_MSPS.find((m) => m.mspId === previewAsParam) ?? null)
-            : null;
-    const viewer = useMemo<Viewer>(
-        () => (previewMsp ? { kind: 'msp', msp: previewMsp } : loginViewer),
-        [previewMsp, loginViewer],
+    // An id in the URL that is not (or no longer) in the data falls back to all shops.
+    const selectedMsp = admin
+        ? (msps.find((m) => m.mspId === mspParam) ?? null)
+        : null;
+    const selectedMspId = selectedMsp?.mspId;
+    const selection = useMemo<PartnerSelection>(
+        () =>
+            selectedMspId
+                ? { type: 'msp', mspId: selectedMspId }
+                : admin && viewParam === 'direct'
+                  ? { type: 'direct' }
+                  : ALL_SHOPS,
+        [selectedMspId, admin, viewParam],
     );
 
-    // Everything below only ever sees what the viewer may see.
-    const { msps, customers, shops } = useMemo(
-        () => scopeForViewer(viewer, STUB_DATA),
-        [viewer],
-    );
-
-    const selectedCustomer =
-        customers.find((c) => c.customerBlockId === customerParam) ?? null;
-    const selectedMsp = selectedCustomer
-        ? null
-        : (msps.find((m) => m.mspId === mspParam) ?? null);
-
-    const selection: TreeSelection = selectedCustomer
-        ? {
-              type: 'customer',
-              customerBlockId: selectedCustomer.customerBlockId,
-          }
-        : selectedMsp
-          ? { type: 'msp', mspId: selectedMsp.mspId }
-          : { type: 'all' };
-
-    const onSelect = (next: TreeSelection) => {
-        setCustomerParam(
-            next.type === 'customer' ? next.customerBlockId : null,
-        );
+    const onSelect = (next: PartnerSelection) => {
         setMspParam(next.type === 'msp' ? next.mspId : null);
+        setViewParam(next.type === 'direct' ? 'direct' : null);
     };
 
     const visibleShops = useMemo(
-        () =>
-            filterShops(shops, {
-                ...filters,
-                customerBlockId: selectedCustomer?.customerBlockId,
-                // All shops of an MSP: those of every customer that falls under it.
-                customerBlockIds: selectedMsp
-                    ? customerIdsOfMsp(customers, selectedMsp.mspId)
-                    : undefined,
-            }),
-        [shops, customers, filters, selectedCustomer, selectedMsp],
+        () => filterShops(shops, filters, selection),
+        [shops, filters, selection],
     );
 
-    const onPreviewChange = (mspId: string) => {
-        setPreviewAsParam(mspId || null);
-        // The selection of the other view may not exist in this one.
-        setCustomerParam(null);
-        setMspParam(null);
-        setFilters(EMPTY_FILTERS);
-    };
+    // The partner the shops are for: the selected one, or the partner itself for a partner login.
+    const partner = viewer.kind === 'msp' ? viewer.msp : selectedMsp;
+    const title = partner
+        ? `${partner.companyName} shops`
+        : selection.type === 'direct'
+          ? 'Direct shops'
+          : 'All shops';
 
-    return (
-        <>
-            <WfoContentHeader title="ShopVirge" />
-            <EuiFlexGroup
-                alignItems="center"
-                gutterSize="m"
-                responsive={false}
-                wrap
-            >
-                <EuiFlexItem style={{ minWidth: 280 }}>
-                    <EuiCallOut
-                        size="s"
-                        iconType="info"
-                        title="Preview with stub data. Partners, customers and shops are not loaded from the backend yet."
-                    />
-                </EuiFlexItem>
-                {loginViewer.kind === 'admin' && (
-                    <EuiFlexItem grow={false}>
-                        <EuiSelect
-                            compressed
-                            prepend="Preview as"
-                            aria-label="Preview the dashboard as"
-                            data-testid="shopvirge-preview-as"
-                            value={previewMsp?.mspId ?? ''}
-                            onChange={(event) =>
-                                onPreviewChange(event.target.value)
-                            }
-                            options={[
-                                { value: '', text: 'Admin (all partners)' },
-                                ...STUB_MSPS.map((m) => ({
-                                    value: m.mspId,
-                                    text: m.companyName,
-                                })),
-                            ]}
-                        />
-                    </EuiFlexItem>
-                )}
-            </EuiFlexGroup>
-            {viewer.kind === 'msp' && !viewer.msp ? (
+    const body = () => {
+        if (isLoading) {
+            return (
+                <EuiEmptyPrompt
+                    data-testid="shopvirge-loading"
+                    icon={<EuiLoadingSpinner size="xl" />}
+                    title={<h2>Loading shops</h2>}
+                />
+            );
+        }
+        if (error || !data) {
+            return (
+                <EuiEmptyPrompt
+                    data-testid="shopvirge-error"
+                    iconType="warning"
+                    color="danger"
+                    title={<h2>The shops could not be loaded</h2>}
+                    body={
+                        <p>
+                            {admin
+                                ? 'The WFO backend did not return the shops.'
+                                : 'The WFO backend did not return your shops. If this keeps happening, ask a Virge admin to check that your login is linked to a partner.'}
+                        </p>
+                    }
+                    actions={
+                        <EuiButton color="danger" onClick={() => refetch()}>
+                            Try again
+                        </EuiButton>
+                    }
+                />
+            );
+        }
+        if (!admin && !partner) {
+            return (
                 <EuiEmptyPrompt
                     data-testid="shopvirge-no-partner"
                     iconType="user"
@@ -146,44 +116,61 @@ export const ShopVirgeDashboard: FC = () => {
                     body={
                         <p>
                             This login is not linked to a managed service
-                            partner, so there are no customers or shops to show.
-                            Ask a Virge admin to link your account.
+                            partner, so there are no shops to show. Ask a Virge
+                            admin to link your account.
                         </p>
                     }
                 />
-            ) : (
-                <EuiFlexGroup
-                    alignItems="flexStart"
-                    gutterSize="l"
-                    css={{ marginTop: 16 }}
-                >
-                    <EuiFlexItem grow={1} style={{ minWidth: 260 }}>
-                        <ShopVirgeCustomerList
-                            title={
-                                viewer.kind === 'msp' && viewer.msp
-                                    ? `${viewer.msp.companyName} customers`
-                                    : undefined
-                            }
-                            msps={msps}
-                            customers={customers}
-                            shops={shops}
-                            selection={selection}
-                            onSelect={onSelect}
-                        />
-                    </EuiFlexItem>
+            );
+        }
+        return (
+            <>
+                {data.truncated && (
+                    <EuiCallOut
+                        data-testid="shopvirge-truncated"
+                        color="warning"
+                        iconType="warning"
+                        title="Not all shops are shown"
+                        css={{ marginBottom: 16 }}
+                    >
+                        <p>
+                            There are more shops than this page loads at once.
+                            The partner counts and the list are incomplete.
+                        </p>
+                    </EuiCallOut>
+                )}
+                <EuiFlexGroup alignItems="flexStart" gutterSize="l">
+                    {admin && (
+                        <EuiFlexItem grow={1} style={{ minWidth: 260 }}>
+                            <ShopVirgePartnerList
+                                msps={msps}
+                                shops={shops}
+                                selection={selection}
+                                onSelect={onSelect}
+                            />
+                        </EuiFlexItem>
+                    )}
                     <EuiFlexItem grow={3} style={{ minWidth: 0 }}>
                         <ShopVirgeShopsTable
                             shops={visibleShops}
                             msps={msps}
-                            customers={customers}
-                            selectedCustomer={selectedCustomer}
-                            selectedMsp={selectedMsp}
+                            selection={selection}
+                            partner={partner}
+                            title={title}
+                            admin={admin}
                             filters={filters}
                             onFiltersChange={setFilters}
                         />
                     </EuiFlexItem>
                 </EuiFlexGroup>
-            )}
+            </>
+        );
+    };
+
+    return (
+        <>
+            <WfoContentHeader title="ShopVirge" />
+            {body()}
         </>
     );
 };
