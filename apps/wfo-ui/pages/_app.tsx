@@ -18,13 +18,13 @@ import {
     WfoErrorMonitoring,
     WfoErrorMonitoringProvider,
     WfoLogoSpinner,
-    WfoPageTemplate,
     WfoToastsList,
     emptyOrchestratorConfig,
     wfoThemeModifications,
 } from '@orchestrator-ui/orchestrator-ui-components';
 
 import { getAppLogo } from '@/components/AppLogo/AppLogo';
+import { VirgePageTemplate } from '@/components/VirgePageTemplate';
 import { WfoGroupAuth } from '@/components/WfoGroupAuth';
 import { getInitialOrchestratorConfig } from '@/configuration';
 import { TranslationsProvider } from '@/translations/translationsProvider';
@@ -86,7 +86,7 @@ function CustomApp({ Component, pageProps }: AppProps & AppOwnProps) {
                                         </Head>
                                         <main className="app">
                                             <ConfirmationDialogContextWrapper>
-                                                <WfoPageTemplate
+                                                <VirgePageTemplate
                                                     getAppLogo={getAppLogo}
                                                     colorMode={colorMode}
                                                     setColorMode={setColorMode}
@@ -102,7 +102,7 @@ function CustomApp({ Component, pageProps }: AppProps & AppOwnProps) {
                                                             {...pageProps}
                                                         />
                                                     </QueryParamProvider>
-                                                </WfoPageTemplate>
+                                                </VirgePageTemplate>
                                                 <WfoToastsList />
                                             </ConfirmationDialogContextWrapper>
                                         </main>

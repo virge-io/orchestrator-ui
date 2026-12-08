@@ -18,7 +18,7 @@ jest.mock('@orchestrator-ui/orchestrator-ui-components', () => ({
 const { PolicyResource } = jest.requireMock<
     typeof import('@orchestrator-ui/orchestrator-ui-components')
 >('@orchestrator-ui/orchestrator-ui-components');
-const { groupsFromToken, isAllowedForGroups } =
+const { SHOPVIRGE_DASHBOARD_RESOURCE, groupsFromToken, isAllowedForGroups } =
     jest.requireActual<typeof import('./groupPolicy')>('./groupPolicy');
 
 const token = (claims: object) =>
@@ -50,6 +50,22 @@ describe('isAllowedForGroups', () => {
             isAllowedForGroups(msp, true, PolicyResource.NAVIGATION_SETTINGS),
         ).toBe(false);
         expect(isAllowedForGroups(msp, true)).toBe(true);
+    });
+
+    it('shows the ShopVirge dashboard to admins and partners only', () => {
+        expect(
+            isAllowedForGroups(['admins'], true, SHOPVIRGE_DASHBOARD_RESOURCE),
+        ).toBe(true);
+        expect(
+            isAllowedForGroups(
+                ['shopvirge-msp'],
+                true,
+                SHOPVIRGE_DASHBOARD_RESOURCE,
+            ),
+        ).toBe(true);
+        expect(
+            isAllowedForGroups(['other'], true, SHOPVIRGE_DASHBOARD_RESOURCE),
+        ).toBe(false);
     });
 
     it('denies a user in neither group', () => {
