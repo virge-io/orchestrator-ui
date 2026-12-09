@@ -90,7 +90,9 @@ export type PartnerSelection =
     | { type: 'all' }
     | { type: 'msp'; mspId: string }
     /** Shops of Formatics' own customers: linked to no partner. */
-    | { type: 'direct' };
+    | { type: 'direct' }
+    /** One customer of a partner login (see `customerKey` in filterShops.ts). */
+    | { type: 'customer'; customerKey: string };
 
 export const ALL_SHOPS: PartnerSelection = { type: 'all' };
 

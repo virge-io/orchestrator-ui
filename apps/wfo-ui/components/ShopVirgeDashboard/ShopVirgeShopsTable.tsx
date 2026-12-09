@@ -1,23 +1,26 @@
-import React, { FC } from 'react';
+import React, { FC, useState } from 'react';
+
+import { useRouter } from 'next/router';
 
 import {
     EuiBadge,
     EuiBasicTableColumn,
     EuiButton,
+    EuiContextMenuItem,
+    EuiContextMenuPanel,
     EuiFlexGroup,
     EuiFlexItem,
     EuiInMemoryTable,
     EuiLink,
     EuiPanel,
+    EuiPopover,
     EuiSpacer,
     EuiText,
     EuiTitle,
 } from '@elastic/eui';
 import {
     SubscriptionStatus,
-    ToastTypes,
     WfoSubscriptionStatusBadge,
-    useShowToastMessage,
 } from '@orchestrator-ui/orchestrator-ui-components';
 
 import { useRouterLink } from '../ShopVirgeShopOverview/useRouterLink';
@@ -25,14 +28,17 @@ import { ShopVirgeInsyncIcon } from './ShopVirgeInsyncIcon';
 import { ShopVirgeShopActions } from './ShopVirgeShopActions';
 import { ShopVirgeShopFilters } from './ShopVirgeShopFilters';
 import { displayDomain } from './filterShops';
+import { createShopPath } from './shopProducts';
 import {
     customerSortKey,
     domainSortKey,
     shopNameSortKey,
     statusSortKey,
 } from './shopSortKeys';
+import { useGetShopVirgeShopProductsQuery } from './shopVirgeApi';
 import {
     PartnerSelection,
+    SHOP_TYPES,
     ShopFilters,
     ShopVirgeMsp,
     ShopVirgeShop,
@@ -42,8 +48,6 @@ type ShopVirgeShopsTableProps = {
     shops: ShopVirgeShop[];
     msps: ShopVirgeMsp[];
     selection: PartnerSelection;
-    /** The partner the shops are listed for: the selected one, or the partner itself for a partner login. */
-    partner: ShopVirgeMsp | null;
     title: string;
     admin: boolean;
     filters: ShopFilters;
@@ -54,22 +58,22 @@ export const ShopVirgeShopsTable: FC<ShopVirgeShopsTableProps> = ({
     shops,
     msps,
     selection,
-    partner,
     title,
     admin,
     filters,
     onFiltersChange,
 }) => {
-    const { showToastMessage } = useShowToastMessage();
+    const router = useRouter();
     const routerLink = useRouterLink();
+    const [newShopOpen, setNewShopOpen] = useState(false);
+    const { data: shopProducts } = useGetShopVirgeShopProductsQuery();
 
-    // Not wired yet: the backend workflow is create_shop (formatics/workflows/shop/create_shop.py).
-    const onNewShop = () =>
-        showToastMessage(
-            ToastTypes.SUCCESS,
-            `create_shop${partner ? ` for ${partner.companyName}` : ''} is not wired yet.`,
-            'New shop',
-        );
+    // create_shop (formatics/workflows/shop/create_shop.py) needs the product of the shop type. For
+    // a partner login the form pins the partner itself; an admin picks the partner in the form.
+    const startCreateShop = (productId: string) => {
+        setNewShopOpen(false);
+        router.push(createShopPath(productId));
+    };
 
     // "-" for a direct shop, which falls under no partner.
     const partnerName = ({ mspId }: ShopVirgeShop) =>
@@ -212,15 +216,48 @@ export const ShopVirgeShopsTable: FC<ShopVirgeShopsTableProps> = ({
                     </EuiTitle>
                 </EuiFlexItem>
                 <EuiFlexItem grow={false}>
-                    <EuiButton
-                        size="s"
-                        fill
-                        iconType="plusCircle"
-                        data-testid="shopvirge-new-shop"
-                        onClick={onNewShop}
+                    <EuiPopover
+                        isOpen={newShopOpen}
+                        closePopover={() => setNewShopOpen(false)}
+                        panelPaddingSize="none"
+                        anchorPosition="downRight"
+                        button={
+                            <EuiButton
+                                size="s"
+                                fill
+                                iconType="plusCircle"
+                                data-testid="shopvirge-new-shop"
+                                isLoading={!shopProducts}
+                                onClick={() => setNewShopOpen((open) => !open)}
+                            >
+                                New shop
+                            </EuiButton>
+                        }
                     >
-                        New shop
-                    </EuiButton>
+                        <EuiContextMenuPanel
+                            items={SHOP_TYPES.map((shopType) => {
+                                const productId = shopProducts?.[shopType];
+                                return (
+                                    <EuiContextMenuItem
+                                        key={shopType}
+                                        disabled={!productId}
+                                        toolTipContent={
+                                            productId
+                                                ? undefined
+                                                : 'This shop type is not available'
+                                        }
+                                        data-testid={`shopvirge-new-shop-${shopType === 'Multilingual' ? 'multilingual' : 'one-language'}`}
+                                        onClick={() =>
+                                            productId &&
+                                            startCreateShop(productId)
+                                        }
+                                    >
+                                        {shopType}
+                                    </EuiContextMenuItem>
+                                );
+                            })}
+                        />
+                    </EuiPopover>
                 </EuiFlexItem>
             </EuiFlexGroup>
             <EuiSpacer size="m" />
@@ -236,7 +273,7 @@ export const ShopVirgeShopsTable: FC<ShopVirgeShopsTableProps> = ({
                 sorting
                 rowHeader="shopName"
                 noItemsMessage={
-                    selection.type === 'msp'
+                    selection.type === 'msp' || selection.type === 'customer'
                         ? 'No shops match for this partner.'
                         : selection.type === 'direct'
                           ? 'No direct shops match.'

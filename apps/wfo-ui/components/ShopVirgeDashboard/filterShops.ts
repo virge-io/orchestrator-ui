@@ -11,6 +11,13 @@ import {
 export const displayDomain = (externalUrl: string): string =>
     externalUrl.replace(/^https?:\/\//, '');
 
+/**
+ * What identifies the customer of a shop. There is no customer id yet (every shop owns its own
+ * Customer block, shop-poc#397), so for now a customer is exactly one shop. Once customers can have
+ * several shops, replace this key with the customer id and nothing else has to change.
+ */
+export const customerKey = (shop: ShopVirgeShop): string => shop.subscriptionId;
+
 /** Whether the shop falls under the selected partner (or direct) entry of the partner panel. */
 export const isInSelection = (
     shop: ShopVirgeShop,
@@ -23,6 +30,8 @@ export const isInSelection = (
             return shop.mspId === selection.mspId;
         case 'direct':
             return shop.mspId === null;
+        case 'customer':
+            return customerKey(shop) === selection.customerKey;
     }
 };
 

@@ -31,7 +31,7 @@ const ShopCountPill: FC<{ count: ShopCount }> = ({ count }) => (
     </EuiBadge>
 );
 
-const RowLabel: FC<{
+export const RowLabel: FC<{
     title: ReactNode;
     subtitle?: string;
     count: ShopCount;

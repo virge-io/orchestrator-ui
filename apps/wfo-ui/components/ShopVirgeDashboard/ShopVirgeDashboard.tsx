@@ -12,9 +12,10 @@ import {
 } from '@elastic/eui';
 import { WfoContentHeader } from '@orchestrator-ui/orchestrator-ui-components';
 
+import { ShopVirgeCustomerList } from './ShopVirgeCustomerList';
 import { ShopVirgePartnerList } from './ShopVirgePartnerList';
 import { ShopVirgeShopsTable } from './ShopVirgeShopsTable';
-import { filterShops } from './filterShops';
+import { customerKey, filterShops } from './filterShops';
 import { useGetShopVirgeDashboardQuery } from './shopVirgeApi';
 import {
     ALL_SHOPS,
@@ -37,9 +38,14 @@ export const ShopVirgeDashboard: FC = () => {
     const viewer = useShopVirgeViewer(msps);
     const admin = viewer.kind === 'admin';
 
-    // The selection lives in the URL: ?msp=<id> or ?view=direct. Only an admin has a partner panel.
+    // The selection lives in the URL: ?msp=<id> or ?view=direct for an admin (partner panel),
+    // ?customer=<key> for a partner login (customer panel).
     const [mspParam, setMspParam] = useQueryParam('msp', StringParam);
     const [viewParam, setViewParam] = useQueryParam('view', StringParam);
+    const [customerParam, setCustomerParam] = useQueryParam(
+        'customer',
+        StringParam,
+    );
     const [filters, setFilters] = useState<ShopFilters>(EMPTY_FILTERS);
 
     // An id in the URL that is not (or no longer) in the data falls back to all shops.
@@ -47,19 +53,25 @@ export const ShopVirgeDashboard: FC = () => {
         ? (msps.find((m) => m.mspId === mspParam) ?? null)
         : null;
     const selectedMspId = selectedMsp?.mspId;
+    const selectedCustomerKey = !admin
+        ? shops.map(customerKey).find((key) => key === customerParam)
+        : undefined;
     const selection = useMemo<PartnerSelection>(
         () =>
             selectedMspId
                 ? { type: 'msp', mspId: selectedMspId }
-                : admin && viewParam === 'direct'
-                  ? { type: 'direct' }
-                  : ALL_SHOPS,
-        [selectedMspId, admin, viewParam],
+                : selectedCustomerKey
+                  ? { type: 'customer', customerKey: selectedCustomerKey }
+                  : admin && viewParam === 'direct'
+                    ? { type: 'direct' }
+                    : ALL_SHOPS,
+        [selectedMspId, selectedCustomerKey, admin, viewParam],
     );
 
     const onSelect = (next: PartnerSelection) => {
         setMspParam(next.type === 'msp' ? next.mspId : null);
         setViewParam(next.type === 'direct' ? 'direct' : null);
+        setCustomerParam(next.type === 'customer' ? next.customerKey : null);
     };
 
     const visibleShops = useMemo(
@@ -69,11 +81,17 @@ export const ShopVirgeDashboard: FC = () => {
 
     // The partner the shops are for: the selected one, or the partner itself for a partner login.
     const partner = viewer.kind === 'msp' ? viewer.msp : selectedMsp;
-    const title = partner
-        ? `${partner.companyName} shops`
-        : selection.type === 'direct'
-          ? 'Direct shops'
-          : 'All shops';
+    const selectedCustomer =
+        selection.type === 'customer'
+            ? shops.find((shop) => customerKey(shop) === selection.customerKey)
+            : undefined;
+    const title = selectedCustomer
+        ? `${selectedCustomer.shop.customer.companyName} shops`
+        : partner
+          ? `${partner.companyName} shops`
+          : selection.type === 'direct'
+            ? 'Direct shops'
+            : 'All shops';
 
     const body = () => {
         if (isLoading) {
@@ -140,22 +158,27 @@ export const ShopVirgeDashboard: FC = () => {
                     </EuiCallOut>
                 )}
                 <EuiFlexGroup alignItems="flexStart" gutterSize="l">
-                    {admin && (
-                        <EuiFlexItem grow={1} style={{ minWidth: 260 }}>
+                    <EuiFlexItem grow={1} style={{ minWidth: 260 }}>
+                        {admin ? (
                             <ShopVirgePartnerList
                                 msps={msps}
                                 shops={shops}
                                 selection={selection}
                                 onSelect={onSelect}
                             />
-                        </EuiFlexItem>
-                    )}
+                        ) : (
+                            <ShopVirgeCustomerList
+                                shops={shops}
+                                selection={selection}
+                                onSelect={onSelect}
+                            />
+                        )}
+                    </EuiFlexItem>
                     <EuiFlexItem grow={3} style={{ minWidth: 0 }}>
                         <ShopVirgeShopsTable
                             shops={visibleShops}
                             msps={msps}
                             selection={selection}
-                            partner={partner}
                             title={title}
                             admin={admin}
                             filters={filters}
@@ -169,7 +192,7 @@ export const ShopVirgeDashboard: FC = () => {
 
     return (
         <>
-            <WfoContentHeader title="ShopVirge" />
+            <WfoContentHeader title="ShopVirge overview" />
             {body()}
         </>
     );
