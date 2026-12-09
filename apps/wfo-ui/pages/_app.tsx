@@ -5,14 +5,9 @@ import { SessionProvider } from 'next-auth/react';
 import { NextAdapter } from 'next-query-params';
 import App, { AppContext, AppProps } from 'next/app';
 import Head from 'next/head';
-import { useRouter } from 'next/router';
 import { QueryParamProvider } from 'use-query-params';
 
-import {
-    EuiProvider,
-    EuiSideNavItemType,
-    EuiThemeColorMode,
-} from '@elastic/eui';
+import { EuiProvider, EuiThemeColorMode } from '@elastic/eui';
 import {
     ColorModes,
     ConfirmationDialogContextWrapper,
@@ -22,19 +17,16 @@ import {
     WfoErrorBoundary,
     WfoErrorMonitoring,
     WfoErrorMonitoringProvider,
-    WfoIsAllowedToRender,
     WfoLogoSpinner,
-    WfoMenuItemLink,
-    WfoPageTemplate,
     WfoToastsList,
     emptyOrchestratorConfig,
     wfoThemeModifications,
 } from '@orchestrator-ui/orchestrator-ui-components';
 
 import { getAppLogo } from '@/components/AppLogo/AppLogo';
+import { VirgePageTemplate } from '@/components/VirgePageTemplate';
 import { WfoGroupAuth } from '@/components/WfoGroupAuth';
 import { getInitialOrchestratorConfig } from '@/configuration';
-import { SEARCH_RESOURCE } from '@/policy/groupPolicy';
 import { TranslationsProvider } from '@/translations/translationsProvider';
 
 import '../font/inter.css';
@@ -42,7 +34,6 @@ import '../font/inter.css';
 type AppOwnProps = { orchestratorConfig: OrchestratorConfig };
 
 function CustomApp({ Component, pageProps }: AppProps & AppOwnProps) {
-    const router = useRouter();
     const { orchestratorConfig } = pageProps;
     const [orchestratorLoadedConfig, setOrchestratorLoadedConfig] =
         useState<OrchestratorConfig | null>(null);
@@ -58,27 +49,6 @@ function CustomApp({ Component, pageProps }: AppProps & AppOwnProps) {
             setOrchestratorLoadedConfig(orchestratorConfig);
         }
     }, [orchestratorConfig]);
-
-    const addMenuItems = (
-        defaultMenuItems: EuiSideNavItemType<object>[],
-    ): EuiSideNavItemType<object>[] => [
-        ...defaultMenuItems,
-        {
-            name: 'Search',
-            id: '20',
-            isSelected: router.pathname === '/search',
-            href: '/search',
-            renderItem: () => (
-                <WfoIsAllowedToRender resource={SEARCH_RESOURCE}>
-                    <WfoMenuItemLink
-                        path={'/search'}
-                        translationString="Search"
-                        isSelected={router.pathname === '/search'}
-                    />
-                </WfoIsAllowedToRender>
-            ),
-        },
-    ];
 
     const errorMonitoringHandler: WfoErrorMonitoring | undefined = {
         reportError: (error) => console.error(error),
@@ -111,17 +81,13 @@ function CustomApp({ Component, pageProps }: AppProps & AppOwnProps) {
                                                 href="/favicon.png"
                                             />
                                             <title>
-                                                Welcome to
-                                                example-orchestrator-ui!
+                                                Virge Workflow Orchestrator
                                             </title>
                                         </Head>
                                         <main className="app">
                                             <ConfirmationDialogContextWrapper>
-                                                <WfoPageTemplate
+                                                <VirgePageTemplate
                                                     getAppLogo={getAppLogo}
-                                                    overrideMenuItems={
-                                                        addMenuItems
-                                                    }
                                                     colorMode={colorMode}
                                                     setColorMode={setColorMode}
                                                 >
@@ -136,7 +102,7 @@ function CustomApp({ Component, pageProps }: AppProps & AppOwnProps) {
                                                             {...pageProps}
                                                         />
                                                     </QueryParamProvider>
-                                                </WfoPageTemplate>
+                                                </VirgePageTemplate>
                                                 <WfoToastsList />
                                             </ConfirmationDialogContextWrapper>
                                         </main>
