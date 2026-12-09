@@ -24,6 +24,13 @@ export const formatCount = (count: number | null): string =>
         ? NOT_AVAILABLE
         : new Intl.NumberFormat('nl-NL').format(count);
 
+/** "12" -> "12+" for a figure that is only a lower bound; a figure that is not available stays a dash. */
+export const lowerBound = (
+    text: string,
+    value: number | null,
+    capped: boolean,
+): string => (capped && value !== null ? `${text}+` : text);
+
 export const formatEuro = (amount: number | null): string =>
     amount === null
         ? NOT_AVAILABLE

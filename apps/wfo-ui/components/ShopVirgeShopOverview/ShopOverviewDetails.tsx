@@ -12,7 +12,7 @@ import { displayDomain } from '../ShopVirgeDashboard/filterShops';
 import { NOT_AVAILABLE, formatAddress, websiteHref } from './overviewFormat';
 import { ShopOverview } from './types';
 
-const orDash = (value?: string) => value || NOT_AVAILABLE;
+const orDash = (value?: string | null) => value || NOT_AVAILABLE;
 
 /** The left column: company, billing contact, contact details, legal info and analytics id. */
 export const ShopOverviewDetails: FC<{ overview: ShopOverview }> = ({

@@ -5,6 +5,7 @@ import {
     formatAddress,
     formatCount,
     formatEuro,
+    lowerBound,
     textSections,
     websiteHref,
 } from './overviewFormat';
@@ -111,5 +112,20 @@ describe('textSections', () => {
         expect(sections.find(({ key }) => key === 'privacyPolicy')?.text).toBe(
             '',
         );
+    });
+});
+
+describe('lowerBound', () => {
+    it('adds a plus to a capped figure', () => {
+        expect(lowerBound('12', 12, true)).toBe('12+');
+        expect(lowerBound('€ 0,00', 0, true)).toBe('€ 0,00+');
+    });
+
+    it('leaves an exact figure alone', () => {
+        expect(lowerBound('12', 12, false)).toBe('12');
+    });
+
+    it('never puts a plus on a figure that is not available', () => {
+        expect(lowerBound(NOT_AVAILABLE, null, true)).toBe(NOT_AVAILABLE);
     });
 });
