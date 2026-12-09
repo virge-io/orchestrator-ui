@@ -1,3 +1,5 @@
+import { describe, expect, it } from '@jest/globals';
+
 import { buildCustomerList } from './customerList';
 import { filterShops } from './filterShops';
 import { EMPTY_FILTERS, ShopVirgeShop } from './types';
