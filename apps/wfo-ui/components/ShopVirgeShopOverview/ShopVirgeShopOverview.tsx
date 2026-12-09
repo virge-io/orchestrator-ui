@@ -20,6 +20,7 @@ import {
 import { ShopVirgeShopActions } from '../ShopVirgeDashboard/ShopVirgeShopActions';
 import { useShopVirgeViewer } from '../ShopVirgeDashboard/useShopVirgeViewer';
 import { ShopOverviewDetails } from './ShopOverviewDetails';
+import { ShopOverviewLogo } from './ShopOverviewLogo';
 import { ShopOverviewStats } from './ShopOverviewStats';
 import { ShopOverviewTexts } from './ShopOverviewTexts';
 import { useRouterLink } from './useRouterLink';
@@ -149,7 +150,12 @@ export const ShopVirgeShopOverview: FC<ShopVirgeShopOverviewProps> = ({
             </WfoContentHeader>
 
             {backLink}
-            <EuiSpacer size="l" />
+            <EuiSpacer size="m" />
+            <ShopOverviewLogo
+                logoUrl={data.logoUrl ?? undefined}
+                shopName={data.shopName}
+            />
+            <EuiSpacer size="m" />
 
             <EuiFlexGroup gutterSize="xl" alignItems="flexStart" wrap>
                 <EuiFlexItem grow={2} style={{ minWidth: 280 }}>
@@ -159,7 +165,7 @@ export const ShopVirgeShopOverview: FC<ShopVirgeShopOverviewProps> = ({
                     <ShopOverviewTexts languages={data.languages} />
                 </EuiFlexItem>
                 <EuiFlexItem grow={2} style={{ minWidth: 260 }}>
-                    <ShopOverviewStats overview={data} />
+                    <ShopOverviewStats stats={data.stats} />
                 </EuiFlexItem>
             </EuiFlexGroup>
         </>

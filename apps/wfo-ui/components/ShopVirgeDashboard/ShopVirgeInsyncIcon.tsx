@@ -16,7 +16,10 @@ export const ShopVirgeInsyncIcon: FC<ShopVirgeInsyncIconProps> = ({
     const label = insync ? 'In sync' : 'Out of sync';
 
     return (
-        <EuiToolTip content={label}>
+        <EuiToolTip
+            content={label}
+            anchorProps={{ style: { display: 'flex' } }}
+        >
             <span
                 role="img"
                 aria-label={label}

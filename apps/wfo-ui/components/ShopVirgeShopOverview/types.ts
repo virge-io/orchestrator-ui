@@ -21,7 +21,7 @@ export type ShopLanguageSlot = 'main' | 'alt1' | 'alt2';
 export type ShopOverviewLanguage = {
     slot: ShopLanguageSlot;
     /** The language code of the WFO Shop block (main/alt1/alt2_language). */
-    code?: Language;
+    code?: Language | null;
     /** The language name from the shop config, e.g. "Nederlands". */
     name: string;
     staticTexts: ShopStaticTexts;
@@ -30,7 +30,7 @@ export type ShopOverviewLanguage = {
 /** `config.contact`; empty strings mean the value is not set. */
 export type ShopOverviewContact = {
     company: string;
-    website?: string;
+    website?: string | null;
     phone: string;
     email: string;
     address: string;
@@ -39,14 +39,16 @@ export type ShopOverviewContact = {
 };
 
 /**
- * Figures the ShopVirge backend has no endpoint for yet (verified 2026-12-08): the product count
- * can be read from the `Content-Range` header of the product list, orders and revenue need paging
- * through the order list. `null` means "not available" and shows as a dash.
+ * Figures the ShopVirge backend has no endpoint for (verified 2026-12-08): the Formatics backend counts
+ * the products from the `Content-Range` header of the product list and derives orders and revenue from the
+ * newest 100 completed orders, like the shop editor. `null` means "not available" and shows as a dash.
  */
 export type ShopOverviewStats = {
     productCount: number | null;
     ordersLast30Days: number | null;
     revenueLast30Days: number | null;
+    /** The 100 newest orders all lie inside the 30 days, so the two figures are a lower bound ("12+"). */
+    capped: boolean;
 };
 
 export type ShopOverview = {
@@ -62,9 +64,15 @@ export type ShopOverview = {
     /** The Customer block of the shop: company and billing contact. */
     customer: ShopVirgeShopCustomer;
     contact: ShopOverviewContact;
-    legal: { kvkNumber?: string; btwNumber?: string };
-    googleAnalyticsId?: string;
-    logoUrl?: string;
+    legal: { kvkNumber?: string | null; btwNumber?: string | null };
+    googleAnalyticsId?: string | null;
+    /**
+     * A displayable image URL, NOT the config value: `config.logo` is an S3 key
+     * (`<shop_id>/<file name>`). The backend builds the URL like shop-poc `buildImageUrl` does
+     * (CloudFront + Serverless Image Handler) and should ask the handler for a resized image
+     * (about 2x the page's 240x96 box) instead of the original, which has no size limit.
+     */
+    logoUrl?: string | null;
     /** The enabled languages only, main first. */
     languages: ShopOverviewLanguage[];
     stats: ShopOverviewStats;

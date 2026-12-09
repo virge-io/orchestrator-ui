@@ -87,7 +87,17 @@ export const ShopVirgeShopsTable: FC<ShopVirgeShopsTableProps> = ({
                     >
                         <strong>{shop.shopName}</strong>
                     </EuiLink>
-                    <EuiText size="xs" color="subdued">
+                    <EuiText
+                        size="xs"
+                        color="subdued"
+                        title={shop.shopDescription}
+                        css={{
+                            display: '-webkit-box',
+                            WebkitBoxOrient: 'vertical',
+                            WebkitLineClamp: 3,
+                            overflow: 'hidden',
+                        }}
+                    >
                         {shop.shopDescription}
                     </EuiText>
                 </div>

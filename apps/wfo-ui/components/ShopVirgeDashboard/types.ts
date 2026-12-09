@@ -40,8 +40,8 @@ export type ShopVirgeShopCustomer = {
     companyName: string;
     billingContactName: string;
     billingContactEmail: string;
-    chamberOfCommerceNumber?: string;
-    vatNumber?: string;
+    chamberOfCommerceNumber?: string | null;
+    vatNumber?: string | null;
 };
 
 /** The backend "Vercel" product block. Empty strings mean the value is not set (yet). */
