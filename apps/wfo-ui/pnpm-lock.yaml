@@ -180,6 +180,9 @@ overrides:
   next-query-params>next: ^16.4.5
   eslint-plugin-react>eslint: ^10.0.2
 
+patchedDependencies:
+  '@orchestrator-ui/orchestrator-ui-components@12.1.0': ed73e63249c137da372c50a925a35de411fd90225660019790e94a29b245d0a9
+
 importers:
 
   .:
@@ -201,7 +204,7 @@ importers:
         version: 11.14.0(@types/react@18.3.31)(react@18.3.1)(supports-color@8.1.1)
       '@orchestrator-ui/orchestrator-ui-components':
         specifier: 12.1.0
-        version: 12.1.0(f2fe5e0aa78311ea0c2d9599375f0271)
+        version: 12.1.0(patch_hash=ed73e63249c137da372c50a925a35de411fd90225660019790e94a29b245d0a9)(f2fe5e0aa78311ea0c2d9599375f0271)
       '@reduxjs/toolkit':
         specifier: ^2.9.0
         version: 2.13.0(react-redux@9.3.0(@types/react@18.3.31)(react@18.3.1)(redux@5.0.1))(react@18.3.1)
@@ -5880,7 +5883,7 @@ snapshots:
       - supports-color
       - zod
 
-  '@orchestrator-ui/orchestrator-ui-components@12.1.0(f2fe5e0aa78311ea0c2d9599375f0271)':
+  '@orchestrator-ui/orchestrator-ui-components@12.1.0(patch_hash=ed73e63249c137da372c50a925a35de411fd90225660019790e94a29b245d0a9)(f2fe5e0aa78311ea0c2d9599375f0271)':
     dependencies:
       '@elastic/eui': 122.1.0(@elastic/datemath@5.0.3(moment@2.31.0))(@elastic/eui-theme-borealis@8.1.0(@emotion/react@11.14.0(@types/react@18.3.31)(react@18.3.1)(supports-color@8.1.1))(react-dom@18.3.1(react@18.3.1))(react@18.3.1))(@emotion/css@11.13.5(supports-color@8.1.1))(@emotion/react@11.14.0(@types/react@18.3.31)(react@18.3.1)(supports-color@8.1.1))(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(moment@2.31.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(typescript@6.0.3)
       '@emotion/css': 11.13.5(supports-color@8.1.1)

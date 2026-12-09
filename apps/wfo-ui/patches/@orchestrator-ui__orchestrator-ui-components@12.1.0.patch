@@ -1,0 +1,44 @@
+diff --git a/dist/index.js b/dist/index.js
+index 7367b871444e4099a74cdf3cd43327e01aaecf86..e7c427c9de290ccf7c70cfb0c611163e01e6e5ce 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -5959,14 +5959,24 @@ var usePathAutocomplete = (prefix, entityType) => {
+   const errorMessage = isError ? "Failed to load paths" : defError ? "Failed to load definitions" : null;
+   return { paths, loading, error: errorMessage };
+ };
++var MAX_PATH_LOOKUP_ATTEMPTS = 3;
++var isRetryablePathLookupError = (error) => {
++  const status = error?.status;
++  if (typeof status !== "number") {
++    return true;
++  }
++  return !(status >= 400 && status < 500) || status === 408 || status === 429;
++};
+ var useFieldsPathInfo = (fields, entityType) => {
+   const [fieldsPathInfo, setFieldsPathInfo] = useState11(/* @__PURE__ */ new Map());
+   const requestedFieldsRef = useRef2(/* @__PURE__ */ new Set());
++  const failedAttemptsRef = useRef2(/* @__PURE__ */ new Map());
+   const [fetchPaths] = useLazySearchPathsQuery();
+   const { data: definitions, isError: definitionsFailed } = useSearchDefinitionsQuery();
+   const settledDefinitions = definitions ?? (definitionsFailed ? FALLBACK_DEFINITIONS : void 0);
+   useEffect4(() => {
+     requestedFieldsRef.current = /* @__PURE__ */ new Set();
++    failedAttemptsRef.current = /* @__PURE__ */ new Map();
+     setFieldsPathInfo(/* @__PURE__ */ new Map());
+   }, [entityType]);
+   useEffect4(() => {
+@@ -5980,8 +5990,12 @@ var useFieldsPathInfo = (fields, entityType) => {
+         const pathInfos = mapPathAutocompleteResponseToPathInfos(pathData, settledDefinitions);
+         const match = pathInfos.find((pathInfo) => pathInfo.path === field) ?? pathInfos.find((pathInfo) => pathInfo.availablePaths?.includes(field));
+         setFieldsPathInfo((previous) => new Map(previous).set(field, match ?? null));
+-      }).catch(() => {
+-        requestedFieldsRef.current.delete(field);
++      }).catch((error) => {
++        const attempts = (failedAttemptsRef.current.get(field) ?? 0) + 1;
++        failedAttemptsRef.current.set(field, attempts);
++        if (attempts < MAX_PATH_LOOKUP_ATTEMPTS && isRetryablePathLookupError(error)) {
++          requestedFieldsRef.current.delete(field);
++        }
+       });
+     });
+   }, [fields, entityType, fetchPaths, settledDefinitions]);
